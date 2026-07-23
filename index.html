@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taschenrechner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "SF Mono", "Consolas", "Roboto Mono", ui-monospace, monospace;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(0,170,255,0.12), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(80,120,200,0.12), transparent 40%),
+      #0a0e16;
+    background-attachment: fixed;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #cfe4ff;
+  }
+  /* feines Tech-Gitter im Hintergrund */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(60,130,200,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(60,130,200,0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  .calc {
+    width: 360px;
+    background: linear-gradient(160deg, rgba(28,38,56,0.85), rgba(16,22,34,0.92));
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(90,160,230,0.35);
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow:
+      0 0 0 1px rgba(0,170,255,0.08),
+      0 20px 60px rgba(0,0,0,0.6),
+      0 0 40px rgba(0,140,255,0.15);
+    position: relative;
+  }
+  /* leuchtender Rand oben */
+  .calc::before {
+    content: "";
+    position: absolute; top: -1px; left: 12%; right: 12%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+    border-radius: 2px;
+    box-shadow: 0 0 12px #38bdf8;
+  }
+  .display {
+    background: linear-gradient(180deg, rgba(8,14,24,0.9), rgba(12,20,34,0.9));
+    color: #eaf4ff;
+    border: 1px solid rgba(80,140,210,0.25);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 18px;
+    text-align: right;
+    min-height: 96px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-shadow: inset 0 0 20px rgba(0,120,255,0.08);
+  }
+  .history {
+    color: #6f93b8;
+    font-size: 14px;
+    min-height: 20px;
+    word-break: break-all;
+    letter-spacing: 0.5px;
+  }
+  .result {
+    font-size: 38px;
+    font-weight: 400;
+    word-break: break-all;
+    text-shadow: 0 0 14px rgba(56,189,248,0.55);
+    color: #aee1ff;
+  }
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 11px;
+  }
+  button {
+    border: 1px solid rgba(90,150,220,0.25);
+    border-radius: 16px;
+    height: 62px;
+    font-size: 22px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    color: #cfe4ff;
+    background: linear-gradient(160deg, rgba(40,52,72,0.9), rgba(26,34,50,0.95));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 4px 10px rgba(0,0,0,0.3);
+  }
+  button:active {
+    transform: scale(0.93);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
+  }
+  button:hover {
+    border-color: rgba(56,189,248,0.6);
+    box-shadow: 0 0 14px rgba(56,189,248,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+    color: #eaf4ff;
+  }
+  .num { background: linear-gradient(160deg, rgba(48,60,82,0.9), rgba(30,40,58,0.95)); }
+  .op  {
+    background: linear-gradient(160deg, rgba(20,90,140,0.85), rgba(14,64,104,0.95));
+    color: #bdeaff;
+    border-color: rgba(56,189,248,0.4);
+  }
+  .fn  {
+    background: linear-gradient(160deg, rgba(60,72,92,0.9), rgba(42,52,70,0.95));
+    color: #9fc4e6;
+  }
+  .eq  {
+    background: linear-gradient(160deg, #1e9bff, #0a6fd6);
+    color: #ffffff;
+    border-color: rgba(120,210,255,0.7);
+    font-weight: 600;
+    text-shadow: 0 0 10px rgba(255,255,255,0.4);
+  }
+  .eq:hover { box-shadow: 0 0 22px rgba(30,155,255,0.6); }
+  .zero { grid-column: span 2; border-radius: 16px; }
+</style>
+</head>
+<body>
+  <div class="calc">
+    <div class="display">
+      <div class="history" id="history"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="buttons">
+      <button class="fn" onclick="clearAll()">AC</button>
+      <button class="fn" onclick="toggleSign()">±</button>
+      <button class="fn" onclick="percent()">%</button>
+      <button class="op" onclick="inputOp('/')">÷</button>
+
+      <button class="num" onclick="inputNum('7')">7</button>
+      <button class="num" onclick="inputNum('8')">8</button>
+      <button class="num" onclick="inputNum('9')">9</button>
+      <button class="op" onclick="inputOp('*')">×</button>
+
+      <button class="num" onclick="inputNum('4')">4</button>
+      <button class="num" onclick="inputNum('5')">5</button>
+      <button class="num" onclick="inputNum('6')">6</button>
+      <button class="op" onclick="inputOp('-')">−</button>
+
+      <button class="num" onclick="inputNum('1')">1</button>
+      <button class="num" onclick="inputNum('2')">2</button>
+      <button class="num" onclick="inputNum('3')">3</button>
+      <button class="op" onclick="inputOp('+')">+</button>
+
+      <button class="num" onclick="inputNum('0')">0</button>
+      <button class="num" onclick="inputDot()">,</button>
+      <button class="op" onclick="inputOp('(')">(</button>
+      <button class="op" onclick="inputOp(')')">)</button>
+
+      <button class="fn" onclick="sqrt()">√</button>
+      <button class="fn" onclick="backspace()">⌫</button>
+      <button class="eq" onclick="calculate()" style="grid-column: span 2; border-radius: 32px;">=</button>
+    </div>
+  </div>
+
+<script>
+  let expr = "";      // aktueller Rechenausdruck
+  let result = "0";   // angezeigtes Ergebnis
+  let justEvaluated = false;
+
+  const resultEl  = document.getElementById("result");
+  const historyEl = document.getElementById("history");
+
+  function render() {
+    resultEl.textContent = expr === "" ? result : expr;
+  }
+
+  function inputNum(n) {
+    if (justEvaluated) { expr = ""; justEvaluated = false; }
+    expr += n;
+    render();
+  }
+
+  function inputDot() {
+    if (justEvaluated) { expr = ""; justEvaluated = false; }
+    // Komma nur zulassen, wenn die aktuelle Zahl noch keins hat
+    const parts = expr.split(/[\+\-\*\/\(\)]/);
+    if (!parts[parts.length - 1].includes(".")) {
+      expr += expr === "" || /[\+\-\*\/\(]$/.test(expr) ? "0." : ".";
+    }
+    render();
+  }
+
+  function inputOp(op) {
+    if (justEvaluated) { expr = result; justEvaluated = false; }
+    // verhindert zwei Operatoren hintereinander (außer Klammern)
+    if (expr === "" && op !== "(") {
+      if (op === "-") expr = "-"; // negatives Vorzeichen erlauben
+      render();
+      return;
+    }
+    const last = expr.slice(-1);
+    if ("+-*/".includes(last) && "+-*/".includes(op)) {
+      expr = expr.slice(0, -1) + op; // ersetzen
+    } else {
+      expr += op;
+    }
+    render();
+  }
+
+  function clearAll() {
+    expr = "";
+    result = "0";
+    justEvaluated = false;
+    render();
+  }
+
+  function backspace() {
+    if (justEvaluated) { expr = ""; justEvaluated = false; }
+    expr = expr.slice(0, -1);
+    render();
+  }
+
+  function toggleSign() {
+    if (justEvaluated) expr = result;
+    // Vorzeichen der letzten Zahl umkehren
+    const m = expr.match(/(\d*\.?\d+)$/);
+    if (m) {
+      const num = m[1];
+      const start = m.index;
+      const before = expr.slice(0, start);
+      if (before.endsWith("-") && (start === 1 || /[\+\-\*\/\(]$/.test(before.slice(0,-1)))) {
+        expr = before.slice(0, -1) + num;
+      } else if (before === "" || /[\+\-\*\/\(]$/.test(before)) {
+        expr = before + "-" + num;
+      } else {
+        expr = before + "+" + num; // einfache Variante
+      }
+    }
+    render();
+  }
+
+  function percent() {
+    if (justEvaluated) expr = result;
+    // % = aktuelle Zahl / 100
+    const m = expr.match(/(\d*\.?\d+)$/);
+    if (m) {
+      const num = parseFloat(m[1]) / 100;
+      expr = expr.slice(0, m.index) + num;
+    }
+    render();
+  }
+
+  function sqrt() {
+    if (justEvaluated) expr = result;
+    // √ vor die letzte Zahl / Klammer setzen
+    const m = expr.match(/(\d*\.?\d+|\([^\(\)]*\))$/);
+    if (m) {
+      expr = expr.slice(0, m.index) + "sqrt(" + m[1] + ")";
+    } else {
+      expr = "sqrt(" + expr + ")";
+    }
+    render();
+  }
+
+  // Sicherer Auswertung: nur erlaubte Zeichen, wandelt , in . und sqrt() um
+  function evaluate(input) {
+    let s = input.replace(/,/g, ".");
+    // Klammer-Balance prüfen
+    let bal = 0;
+    for (const c of s) if (c === "(") bal++; else if (c === ")") bal--;
+    if (bal !== 0) throw new Error("Klammern nicht geschlossen");
+
+    // Erlaubte Zeichen: Ziffern, . + - * / ( ) und sqrt
+    if (!/^[\d\.\+\-\*\/\(\)\s]*$|sqrt/.test(s) || /sqrt/.test(s) && !/^[\d\.\+\-\*\/\(\)\s]*$/.test(s.replace(/sqrt/g, ""))) {
+      // zweiter Check: nach Entfernen von sqrt darf nur Basis-Zeichensatz übrig bleiben
+    }
+    if (!/^[\d\.\+\-\*\/\(\)\s]*$/.test(s.replace(/sqrt/g, ""))) {
+      throw new Error("Ungültige Eingabe");
+    }
+
+    // sqrt() durch Math.sqrt() ersetzen, damit es in der Auswertung verfügbar ist
+    s = s.replace(/sqrt/g, "Math.sqrt");
+    // eslint-disable-next-line no-new-func
+    const val = Function('"use strict"; return (' + s + ');')();
+    if (!isFinite(val)) throw new Error("Nicht definiert");
+    return val;
+  }
+
+  function calculate() {
+    if (expr === "") return;
+    try {
+      const val = evaluate(expr);
+      // schöne Formatierung (max. 10 Stellen, Komma statt Punkt)
+      let out = val;
+      if (Number.isInteger(out)) {
+        out = out.toString();
+      } else {
+        out = parseFloat(out.toPrecision(12)).toString();
+      }
+      historyEl.textContent = expr.replace(/\*/g, "×").replace(/\//g, "÷") + " =";
+      result = out.replace(/\./g, ",");
+      expr = "";
+      justEvaluated = true;
+      render();
+    } catch (e) {
+      resultEl.textContent = "Fehler";
+      expr = "";
+      justEvaluated = true;
+      setTimeout(() => { result = "0"; render(); }, 900);
+    }
+  }
+
+  // Tastatur-Unterstützung
+  document.addEventListener("keydown", (e) => {
+    if (e.key >= "0" && e.key <= "9") inputNum(e.key);
+    else if (e.key === "," || e.key === ".") inputDot();
+    else if (e.key === "+" || e.key === "-" || e.key === "*" || e.key === "/") inputOp(e.key);
+    else if (e.key === "(" || e.key === ")") inputOp(e.key);
+    else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); calculate(); }
+    else if (e.key === "Backspace") backspace();
+    else if (e.key === "Escape") clearAll();
+    else if (e.key === "%") percent();
+  });
+
+  render();
+</script>
+</body>
+</html>
